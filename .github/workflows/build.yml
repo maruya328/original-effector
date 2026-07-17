@@ -1,0 +1,42 @@
+name: Build JUCE Plugin
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # 修正：安定した公式のCMakeセットアップを使用します
+      - name: Setup CMake
+        uses: lukka/get-cmake@latest
+
+      # Windows用のコンパイラセットアップ
+      - name: Setup MSVC (Windows)
+        if: matrix.os == 'windows-latest'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      # Macのオーディオ関連依存パッケージの自動解決
+      - name: Install macOS Dependencies
+        if: matrix.os == 'macos-latest'
+        run: brew install ninja
+
+      # コンパイル（ビルド）実行
+      - name: Configure and Build
+        run: |
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release --parallel 4
+
+      # 出来上がった.vst3ファイルをzipにして保存
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kontakt-Placeholder-${{ matrix.os }}
+          path: |
+            build/Kontakt_artefacts/Release/VST3/
